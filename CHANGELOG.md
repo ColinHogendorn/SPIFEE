@@ -2,8 +2,7 @@
 
 This file documents major changes to SPIFEE. Minor internal edits may not be listed. See the [GitHub Releases page](https://github.com/ColinHogendorn/SPIFEE/releases) for versioned software distributions.
 
-## \[Unreleased] - Planned v1.0.0
-
+## [1.0.0] - 2026-12-01
 Major update to SPIFEE accompanying the STAR Protocols submission, with an emphasis on reproducibility, usability, and maintainability.
 
 ### Added
