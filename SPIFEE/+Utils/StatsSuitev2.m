@@ -1,35 +1,14 @@
-% StatsSuitev2
-% ------------------------------------------------------------
-%  Performs statistical analysis across grouped feature data
-%  Tests:
-%     - Normality (Lilliefors per group)
-%     - Variance homogeneity (Levene)
-%     - Omnibus (ANOVA or KrUSKAL-WALLIS)
-%  Posthoc:
-%     - Tukey-Kramer (parametric) or Dunn-Sidak (nonparametric)
-%  Computes:
-%     - Pairwise comparisons with effect sizes (Cohen’s d / Cliff’s delta)
-%     - FDR correction (Benjamini-Hochberg)
-%     - Significant results and effect ranking
-%     - Condition distinctiveness summary
-%  Plots:
-%     - Effect size heatmap (feature × condition)
+% StatsSuiteV2
+% --------------------------------------------------------------------------
+% Exploratory across-group tests for five peak-feature rows.
+
+% fullFeats [feature rows x peak events], groupLabels, params.
+% 
+% OUTPUT:  
+% Result struct containing omnibus, pairwise, FDR, effect ranking, distinctiveness; optional plot.
 %
-% Input:
-%  params - processing parameters
-%  feats - feature table (features x peaks/traces)
-%  groupLabels - grouping labels for each feature
-%
-% Output:
-%  results - struct containing:
-%     .Omnibus - omnibus test results
-%     .Pairwise - all pairwise comparisons
-%     .Significant - significant comparisons (FDR corrected)
-%     .EffectRanking - ranked significant effects
-%     .DistinctConditions - condition distinctiveness summary
 
 function results = StatsSuitev2(fullFeats,groupLabels,params)
-
 featNames = ["Height","Width","Prominence","Frequency","Integral"];
 groupLabels = string(groupLabels);
 
@@ -119,20 +98,30 @@ omnibusRows = omnibusRows(1:omnibusCount,:);
 pairRows = pairRows(1:pairCount,:);
 
 % Tables
-omnibusTable = cell2table(omnibusRows,...
-    'VariableNames',["Feature","Normality_p","Levene_p","Omnibus_p","TestUsed"]);
-
-pairwiseTable = cell2table(pairRows,...
-    'VariableNames',["Feature","Group1","Group2","p","Effect","EffectType","N1","N2"]);
+omnibusTable = cell2table(omnibusRows,'VariableNames',["Feature","Normality_p","Levene_p","Omnibus_p","TestUsed"]);
+pairwiseTable = cell2table(pairRows,'VariableNames',["Feature","Group1","Group2","p","Effect","EffectType","N1","N2"]);
 
 % Global FDR correction
 if ~isempty(pairwiseTable)
-    pairwiseTable.FDR_p = mafdr(pairwiseTable.p,'BHFDR',true);
-    pairwiseTable.Significant = pairwiseTable.FDR_p < 0.05;
-else
-    pairwiseTable.FDR_p = zeros(0);
-    pairwiseTable.Significant = zeros(0);
-end
+    p = pairwiseTable.p;
+    adjusted = nan(size(p));
+    valid = ~isnan(p);
+    [sortedP, order] = sort(p(valid));
+    m = numel(sortedP);
+    
+    if m > 0
+        q = min(1, sortedP .* (m ./ (1:m)'));
+        q = flipud(cummin(flipud(q)));
+        validIdx = find(valid);
+        adjusted(validIdx(order)) = q;
+    end
+    
+    pairwiseTable.FDR_p = adjusted;
+        pairwiseTable.Significant = pairwiseTable.FDR_p < 0.05;
+    else
+        pairwiseTable.FDR_p = zeros(0);
+        pairwiseTable.Significant = zeros(0);
+    end
 
 % Significant results table
 if ~isempty(pairwiseTable)
