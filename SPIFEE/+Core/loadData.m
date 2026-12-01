@@ -27,7 +27,7 @@ if nargin < 2 || isempty(Files)
     [Files, location] = uigetfile( ...
         {'*.mat;*.csv','MAT-files and CSV-files (*.mat, *.csv)'}, ...
         'Select One or More Files','MultiSelect','on');
-    if isempty(Files) %if user didnt select any files
+    if isequal(Files,0) || isempty(Files) % GUI cancel
         error("No Files Selected")
     end
     if ~iscell(Files)
@@ -45,15 +45,23 @@ else
 end
 
 % Validate File tyoes
-valid_ext = {'.xlsx','.mat','.csv'};
+valid_ext = {'.mat','.csv'}; % .xlsx parser not implemented
 [~,~,ext] = cellfun(@fileparts, Files, 'UniformOutput', false);
+
+%Temp for load data? Using Dev mode casues error with norm iinput
+ext = string(ext);
 if any(~ismember(lower(ext), valid_ext))
     error("Invalid file type detected")
 end
 
 % makefolder
-timestamp = string(datetime('now','Format','yyyy-MM-dd_HH-mm-ss'));
-folderName = params.Name + "_" + timestamp;
+%Tests can give a folder directly; otherwise make a timestamped run folder.
+if isfield(params,'Folder') && ~isempty(params.Folder)
+    folderName = string(params.Folder);
+else
+    timestamp = string(datetime('now','Format','yyyy-MM-dd_HH-mm-ss'));
+    folderName = string(params.Name) + "_" + timestamp;
+end
 
 if ~exist(folderName,'dir')
     mkdir(folderName);

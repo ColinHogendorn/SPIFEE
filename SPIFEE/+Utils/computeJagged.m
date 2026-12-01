@@ -1,25 +1,16 @@
-% computeJagged
-% ------------------------------------------------------------
-%  Evaluates trace continuity (jaggedness) across orientations
-%  Computes metrics per row and per column:
-%     - Total variation (TV)
-%     - Mean absolute first difference (J1)
-%     - Mean absolute second difference (J2)
-%     - Continuity score (C)
-%  Compares average continuity between row-wise and column-wise views
-%  Issues warning if data orientation (params.Vert) is likely incorrect
+%computeJagged
+% -----------------------------------------------------------------------------
+% Check whether traces are oriented as columns or rows using continuity scores.
 %
-% Input:
-%  params - processing parameters
-%  currDataFilt - trace matrix (time x traces)
+% INPUT:   
+% params.Vert, currDataFilt [time x traces].
 %
-% Output:
-%  avgC_Col - average continuity score treating traces as columns
-%  avgC_Row - average continuity score treating traces as rows
+% OUTPUT:
+% avgC_Col and avgC_Row; higher continuity scores imply smoother oriented traces.
+%
 
 function [avgC_Col, avgC_Row] = computeJagged(params, currDataFilt)
-%Cell Orientation test. Trace Continuity. Throws Warning.
-    %Only performs on traces that don't have NA values
+
     [numRows, numCols] = size(currDataFilt);
 
     metricsR = zeros(numRows,4);
@@ -50,11 +41,14 @@ function [avgC_Col, avgC_Row] = computeJagged(params, currDataFilt)
     avgC_Col = mean([metricsC(:,4)]);
     avgC_Row = mean([metricsR(:,4)]);
 
-    %Turn off backtrace
-    warning('off', 'backtrace')
 
-    %Throws warning if params.Vert does not align with the continuity
-    %measurement
+    %Warn ONLY when the supplied orientation is the LESS continuous one.
+    %Higher C is smoother: columns > rows means column orientation is preferred.
+
+    %The logic seems stupid and wrong here, but at this point in the pipeline all
+    %data will be formatted in columns. if params.Vert == 0 that means the data is coming
+    % in with rows as columns. Therefore, if avgC_Col is less than
+    %row that means the other orientation is correct.
     if avgC_Col < avgC_Row && params.Vert == 0
         warning("Trace orientation check: data appears more continuous when treated as COLUMNS. " + ...
         "Recommendation: enable the 'Each Trace is a Column' option.")
@@ -66,7 +60,8 @@ end
 
 
 function M = JaggedHelper(x)
-%JAGGEDNESS_METRICS  Compute multiple jaggedness / continuity measures
+
+%Compute multiple jaggedness / continuity measures
 % M = jaggedness_metrics(x)
 %Outputs (struct):
 % M.TV   - Total variation

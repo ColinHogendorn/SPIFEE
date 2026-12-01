@@ -1,24 +1,15 @@
-% MissingEval
-% ------------------------------------------------------------
-%  Evaluates missing data across traces
-%  Computes cumulative missingness over time
-%  Determines optimal cutoff balancing trace count and time points used
+% MissingEval Visualize trace missingness and a suggested time-point cutoff.
+%---------------------------------------------------------------------------
+% Visualize trace missingness and a suggested time-point cutoff.
 %
-%  Plots:
-%     - Usable traces vs time (with suggested cutoff)
-%     - Histogram of % missing per trace (pass/fail by threshold)
+% INPUT:   
+% name, params with Thresh [%], data [time x raw cells]; NaN marks missing.
 %
-% Input:
-%  name - name of condition
-%  params - processing parameters
-%  data - trace matrix (time x traces)
-%
-% Output:
-%  none
+% OUTPUT:  
+% Two figures, saved with Utils.PlotLogic; no numeric return.
+
 
 function MissingEval(name, params,data)
-   % Missing / Threshold Visualization
-   % data = transpose(data);   % time x traces
     numTime = size(data,1);
     
     threshold = params.Thresh;
@@ -29,16 +20,18 @@ function MissingEval(name, params,data)
     n = (1:numTime)'; 
     percent_missing_prefix = cum_missing ./ n * 100;
     
-    good_traces = percent_missing_prefix < threshold;   % logical
+    good_traces = (percent_missing_prefix <= threshold) & (cum_missing < n);   % logical
     num_good = sum(good_traces, 2); % per timepoint
     
     %Cutpoint
+    % Heuristic cutoff only: number of retained traces x number of frames.
+    % Does not trim the matrix passed to the downstream pipeline.
     score = num_good .* n;   % tradeoff: more traces × longer duration
     [~, optimal_point] = max(score);
     fprintf(('Suggested cutoff for ' + string(name) + ': %d timepoints\n'), optimal_point);
     
     %plot
-    CumMissingFig = figure;
+    CumMissingFig =  figure('Name','Cumulative Missing ' +name);
     plot(n, num_good, 'k', 'LineWidth', 2);
     ylabel('# Good Traces')
     
@@ -53,20 +46,18 @@ function MissingEval(name, params,data)
     threshold = params.Thresh;
     
     %Split for colors
-    passing = percent_missing_per_trace < threshold;
-    failing = percent_missing_per_trace >= threshold;
+    passing = percent_missing_per_trace <= threshold & percent_missing_per_trace < 100;
+    failing = ~passing;
 
      % Define consistent bin edges (every 5%)
     edges = 0:5:100;
     
-    PassingHist = figure;
+    PassingHist = figure('Name',name + ' Missing Values Distribution');
     hold on;
     
-    histogram(percent_missing_per_trace(passing), edges, ...
-        'FaceAlpha', 0.7);
-    
-    histogram(percent_missing_per_trace(failing), edges, ...
-        'FaceAlpha', 0.7);
+    histogram(percent_missing_per_trace(passing), edges, 'FaceAlpha', 0.7);
+    histogram(percent_missing_per_trace(failing), edges, 'FaceAlpha', 0.7);
+
     xline(threshold, '--r', 'Threshold', 'LineWidth', 2);
     xlim([0 100])
     xlabel('% Missing per Trace');
@@ -76,11 +67,7 @@ function MissingEval(name, params,data)
     num_pass = sum(passing);
     num_fail = sum(failing);
     
-    legend({ ...
-        ['Passing (n = ' num2str(num_pass) ')'], ...
-        ['Failing (n = ' num2str(num_fail) ')'], ...
-        'Threshold' ...
-    });
+    legend({['Passing (n = ' num2str(num_pass) ')'],['Failing (n = ' num2str(num_fail) ')'], 'Threshold'});
     grid on;
     hold off;
 

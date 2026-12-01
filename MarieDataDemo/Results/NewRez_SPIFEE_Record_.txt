@@ -1,0 +1,32 @@
+SPIFEE v1.0 DEVELOPMENT / REPRODUCIBILITY RECORD
+Generated: 30-Nov-2026 09:51:48
+MATLAB: 9.14.0.2239454 (R2023a) Update 1
+Inputs: P53_HighAmp, P53_HighFreq, P53_LongDuration, P53_LowAmp, P53_LowFreq, P53_Nat
+Traces in representative matrix: 44
+Number of time points: 73
+Elapsed duration between first and last sample (h): 24
+Sample interval (h): 0.33333
+Expected peak PERIOD (h), not measured frequency: 5.5
+Filter requested: Default
+Effective smoothing window (samples): 6
+Peak detector: findpeaks
+Peak threshold scope: Condition
+Height/prominence thresholds in PeakParameters are MEANS if scope=Trace; see per-condition ThresholdsByTrace for effective per-cell thresholds.
+Peak parameter strength: Default
+Half-prominence width reference; width expressed in hours.
+Frequency (h^-1): (N-1)/(last peak time-first peak time), undefined for <2 peaks.
+Integral: raw signal area over symmetric width-centered time window; signal*hours.
+LocationHours: elapsed time from the first acquired frame (hours).
+PeakSampleIndices: original 1-based sample indices saved separately.
+Orientation (1=traces in columns): 1
+Normalization: None
+Fill enabled: false
+Missing-data allowance inclusive <= percent: 20
+No interpolation; only fully observed traces were retained.
+Missing data all-trace exclusion: entirely missing traces are always excluded.
+Mean peak min height: 51.7193
+Mean peak min prominence: 34.4795
+Peak min separation (h): 0.55
+Peak min width (h): 0.55
+Peak max width (h): 55
+Trace-level QC is in per-condition TraceQC and DataProcessing_Info tables.

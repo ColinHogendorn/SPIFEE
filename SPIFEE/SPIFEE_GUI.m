@@ -5,7 +5,7 @@ function SPIFEE_GUI()
 %Set up Window
 fig = uifigure('Position',[100 100 1000 800]);
 fig.Name = "Signal Processing & Integrated FEature Extraction (SPIFEE) Pipeline";
-grid = uigridlayout(fig,[13 3]); %Size of grid
+grid = uigridlayout(fig,[14 3]); %Size of grid
 
 
 %% Color Panels Layout
@@ -18,14 +18,14 @@ p1.BackgroundColor = "#B8D1FF"; %Light Blue
 
 %Color Panel Analysis
 p2 = uipanel(grid);
-p2.Layout.Row = [6 8];  
+p2.Layout.Row = [6 9];  
 p2.Layout.Column = [1 3];  
 p2.BackgroundColor= '#FFE6B8'; %Compliment Orange
 p2.BorderType = 'none';
 
 %Color Panel Output
 p3 = uipanel(grid);
-p3.Layout.Row = [9 13];  
+p3.Layout.Row = [10 14];  
 p3.Layout.Column = [1 3];  
 p3.BackgroundColor = '#D9D9D9';
 p3.BorderType = 'none';
@@ -40,16 +40,21 @@ params.Norm = "";
 params.Fill = 0;
 params.Filt = "Default";
 params.PeakParams = "Default";
+params.PeakMethod = "findpeaks"; %Manuscript v1 default
+params.ThresholdScope = "Condition";
+params.QCFigures = false;
 params.Thresh = 10;
 
 %Anlaysis [Optional]
 params.Clusters = 0;
+params.ClusterLevel = "Trace"; % Whole trajectory; PeakEvent option in cluster window.
 params.Avg = 0;
 params.Means = 0;
 params.Name = 'Trial';
 params.FirstPeak = 0;
 params.Heats = 0;
 params.Stats = 0;
+params.Violins = 0; % All detected individual peak events when enabled.
 
 %Clustering Window
 params.ClustConfigured = 0;
@@ -96,14 +101,14 @@ ef_OutName.FontSize = 20;
 
 %Oscillatory Freq Label and Field
 %lbl3 = uilabel(grid, "Text", "[Required] Oscillatory Frequency", 'FontWeight','bold');
-lbl_Freq = uilabel(grid, "Text", "Peak Frequency (Hours)");
+lbl_Freq = uilabel(grid, "Text", "Expected Pulse Period (hours)");
 lbl_Freq.Layout.Row = 2;
 lbl_Freq.Layout.Column = 2;
 lbl_Freq.FontSize = 20;
 lbl_Freq.HorizontalAlignment = 'center';
 
 ef_Freq = uieditfield(grid,"numeric", "Limits",[0 100], ...
-    "Tooltip", "The frequency that the data of interest is expressed (Default: 5.5). A rough estimate is sufficent",...
+    "Tooltip", "Approximate oscillation PERIOD, in hours (default: 5.5); not measured frequency",...
    "ValueChangedFcn", @(src,event) editFreqVal(src,event));
 ef_Freq.Layout.Row = 3;
 ef_Freq.Layout.Column = 2;
@@ -111,7 +116,7 @@ ef_Freq.FontSize = 20;
 
 %Hours
 %lbl4 = uilabel(grid, "Text", "[Required] Length of Experiment (Hours)", 'FontWeight','bold');
-lbl_Hours = uilabel(grid, "Text", "Length of Experiment (Hours)");
+lbl_Hours = uilabel(grid, "Text", "Length of Experiment (hours)");
 lbl_Hours.Layout.Row = 2;
 lbl_Hours.Layout.Column = 3;
 lbl_Hours.FontSize = 20;
@@ -135,7 +140,7 @@ cbx_Vert.FontSize = 20;
 %Fill in NA Vals Checkbox
 cbx_NaN = uicheckbox(grid,"Text","Fill in NaN Values","Tooltip", "Checking this box includes " + ...
     "filtering out of NaN values in the traces using " + ...
-    "knnimpute", "ValueChangedFcn", @(src,event) checkBoxChangedNaN(src,event));
+    "linear interpolation along time", "ValueChangedFcn", @(src,event) checkBoxChangedNaN(src,event));
 cbx_NaN.Layout.Row = 4;
 cbx_NaN.Layout.Column = 3;
 %cbx.HorizontalAlignment = 'center';
@@ -158,7 +163,7 @@ dd_PeakParams.Layout.Column = 1;
 dd_PeakParams.FontSize = 20;
 
 %Findpeaks Strength. Rework Tooltip
-dd_PeakParams2 = uidropdown(grid,'Placeholder',"FindPeaks() Strength","Tooltip", "3 options for findpeaks fidelity",...+
+dd_PeakParams2 = uidropdown(grid,'Placeholder',"Peak Detection Strength","Tooltip", "Detection threshold strength for LocalMax / findpeaks",...+
     'Items', {'','Default','Strict','Loose'},"ValueChangedFcn", @(src,event) ddPeakParamsChanged(src,event));
 dd_PeakParams2.Layout.Row = 5;
 dd_PeakParams2.Layout.Column = 2;
@@ -231,11 +236,24 @@ cbx_Stats.Layout.Row = 8;
 cbx_Stats.Layout.Column = 3;
 cbx_Stats.FontSize = 20;
 
+%Violins Checkbox
+cbx_Violin = uicheckbox(grid, 'Text', "Feature Violin Plots", "Tooltip", "Checking this box creates a panel of violins of each feature","ValueChangedFcn", ...
+    @(src,event) checkBoxChangedViolins(src,event));
+cbx_Violin.Layout.Row = 9;
+cbx_Violin.Layout.Column = 1;
+cbx_Violin.FontSize = 20;
 
+%QC_Figs Checkbox
+cbx_QcFigs = uicheckbox(grid, 'Text', "QC Figures", "Tooltip", "Checking this box creates 2 visualizations, a bar graph of the amount of missing data" + ...
+    "per trace, and a figure with our calculated suggested threshold point.","ValueChangedFcn", ...
+    @(src,event) checkBoxChangedQcFigs(src,event));
+cbx_QcFigs.Layout.Row = 9;
+cbx_QcFigs.Layout.Column = 2;
+cbx_QcFigs.FontSize = 20;
 
 %% Output Section
 lbl_Field = uilabel(grid, "Text", "Output [Optional]");
-lbl_Field.Layout.Row = 9;
+lbl_Field.Layout.Row = 10;
 lbl_Field.Layout.Column = [1 3];
 lbl_Field.HorizontalAlignment = 'center';
 lbl_Field.FontSize = 20;
@@ -245,7 +263,7 @@ lbl_Field.FontWeight = 'bold';
 
 %OutPut Name
 lbl_Name = uilabel(grid, "Text", "Save Figures as");
-lbl_Name.Layout.Row = [10 11];
+lbl_Name.Layout.Row = [11 12];
 lbl_Name.Layout.Column = 1;
 lbl_Name.HorizontalAlignment = 'center';
 lbl_Name.VerticalAlignment = 'center';
@@ -256,13 +274,13 @@ lb_Out = uilistbox(grid, 'Items',[".svg",".fig",".png", "Do not save"], ...
     "ItemsData", [1,2,3,4],"Tooltip", "Save figures as one of or all of these options (Shift click for multiselect)", ...
     'Multiselect', 'on', "ValueChangedFcn", ...
     @(src,event) editListBox(src,event));
-lb_Out.Layout.Row = [10 11];
+lb_Out.Layout.Row = [11 12];
 lb_Out.Layout.Column = [2 3];
 lb_Out.FontSize = 20;
 
 %Output NameLabel
 lbl_OutLabel = uilabel(grid, "Text", "Save Output As");
-lbl_OutLabel.Layout.Row = 12;
+lbl_OutLabel.Layout.Row = 13;
 lbl_OutLabel.Layout.Column = 1;
 lbl_OutLabel.HorizontalAlignment = 'center';
 lbl_OutLabel.VerticalAlignment = 'center';
@@ -272,7 +290,7 @@ lbl_OutLabel.FontSize = 20;
 ef_OutName = uitextarea(grid,"Placeholder","Ex: Trial1Run1", ...
     "FontSize", 20, ...
     "ValueChangedFcn", @(src,event) editName(src,event));
-ef_OutName.Layout.Row = 12;
+ef_OutName.Layout.Row = 13;
 ef_OutName.Layout.Column = [2 3];
 
 %Run Button
@@ -281,11 +299,22 @@ b = uibutton(grid,'Text','Run',"ButtonPushedFcn", ...
 b.FontSize = 20;
 b.FontWeight = 'bold';
 b.Layout.Column = [1 3];
-b.Layout.Row = 13;
+b.Layout.Row = 14;
 
-% exportapp(fig, 'SPIFEE.png')
 
-%exportapp(app.UIFigure, 'SPIFEE.png', 'Resolution', 600)
+% Export lossless master copy jpeg save
+% drawnow;
+% exportapp(fig, 'SPIFEE.png');
+% 
+% % Convert to maximum-quality JPEG
+% I = imread('SPIFEE.png');
+% imwrite(I, 'SPIFEE.jpeg', 'Quality', 100);
+% 
+% % Check effective resolution at publication size
+% width_cm = 17.2;
+% effectiveDPI = size(I,2) / (width_cm / 2.54);
+% 
+% fprintf('Effective resolution: %.0f DPI\n', effectiveDPI);
 
 end
 
@@ -309,7 +338,7 @@ fig2.Name = "Clustering";
 %Parental Control
 fig2.UserData.parentCheckbox = parentCheckbox;
 
-grid2 = uigridlayout(fig2,[3 3]);
+grid2 = uigridlayout(fig2,[4 3]);
 set(grid2, 'BackgroundColor', '#FFE6B8')
 
 % %Title
@@ -406,20 +435,36 @@ if isConfigured && params.ManClustAll ~= 0
     ef4_ManAll.Value = num2str(params.ManClustAll);
 end
 
+% Choose the unit CLUSTERED (not the unit of feature violin observations).
+modeDrop = uidropdown(grid2, ...
+    'Items', {'Whole trajectory (default)', 'Individual peak events'}, ...
+    'ItemsData', {'Trace','PeakEvent'}, ...
+    'Value',char(string(params.ClusterLevel)), ...
+    'Tooltip','Trace clusters full trajectories; PeakEvent clusters individual detected peaks.', ...
+    'ValueChangedFcn', @(src,event) changeClusterLevel(src,event));
+modeDrop.Layout.Row = 3;
+modeDrop.Layout.Column = [1 3];
+
 %Button Update
 btn_Update = uibutton(grid2, ...
     'Text','Update', ...
     'FontSize',20, ...
     'ButtonPushedFcn', @(btn,event) clusteringUpdate(fig2));
 
-btn_Update.Layout.Row = 3;
+btn_Update.Layout.Row = 4;
 btn_Update.Layout.Column = [1 3];
 
-exportapp(fig2, 'Clustering.png')
+% Avoid writing a Clustering.png merely for opening this options dialog.
 
 end
 
 %% Clustering Boxes
+function changeClusterLevel(~, event)
+params = getappdata(0, 'sharedParams');
+params.ClusterLevel = string(event.Value);
+setappdata(0, 'sharedParams', params);
+end
+
 %Score
 function dChanged(~, event)
 params = getappdata(0, 'sharedParams');
@@ -584,6 +629,20 @@ params = getappdata(0, 'sharedParams');
 params.("Stats") = event.Value;
 setappdata(0, 'sharedParams', params);
 end
+
+%Violins
+function checkBoxChangedViolins(~, event)
+params = getappdata(0, 'sharedParams');
+params.("Violins") = event.Value;
+setappdata(0, 'sharedParams', params);
+end
+
+function checkBoxChangedQcFigs(~,event)
+params = getappdata(0, 'sharedParams');
+params.("QCFigures") = event.Value;
+setappdata(0, 'sharedParams', params);
+end
+
 
 %EditListBox
 function editListBox(~, event)

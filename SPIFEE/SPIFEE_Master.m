@@ -10,13 +10,14 @@
 %   4. Downstream statistical and clustering analysis
 %   5. Visualization and result export
 
-function results = SPIFEE_Master(params)
+function results = SPIFEE_Master(params, Files, location)
     
     % Pipeline
-    [Files,location, params] = Core.loadData(params) ;
+    %Programmatic runs can pass files and location. GUI still prompts.
+    if nargin < 2, Files = []; end
+    if nargin < 3, location = []; end
+    [Files,location, params] = Core.loadData(params, Files, location);
     dataStruct      = Core.processData(Files, location, params);
     featureStruct   = Core.extractFeatures(dataStruct, params);
-    analysisStruct  = Core.analyze(featureStruct, params);
-    results         = Core.plot_SaveRez(analysisStruct, params);
-
+    results = Core.analyze(featureStruct,params);
 end
