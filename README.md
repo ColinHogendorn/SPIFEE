@@ -1,12 +1,5 @@
 # SPIFEE
 
-\## SPIFEE Workflow
-
-
-
-!\[SPIFEE analysis workflow](docs/SPIFEE\_Workflow.png)
-
-
 
 **Signal Processing and Integrated FEature Extraction (SPIFEE)**
 
