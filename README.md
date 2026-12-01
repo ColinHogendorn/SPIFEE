@@ -36,7 +36,7 @@ SPIFEE has been tested using MATLAB R2023a and R2025b on Windows 11.
 |Resource|Description|
 |-|-|
 |[Documentation](docs/)|QuickStart guide and supporting documentation.|
-|[Demonstrations](Demo/)|Example datasets and scripts for exploring SPIFEE's capabilities.|
+|[Demonstration](MarieDataDemo/)|Example datasets and script for exploring SPIFEE's capabilities.|
 |[SPIFEE source code](SPIFEE/)|Core pipeline and analysis functions.|
 
 For new users, we recommend starting with the QuickStart guide and the included example analysis before applying SPIFEE to your own data.
